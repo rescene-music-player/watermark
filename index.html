@@ -74,7 +74,8 @@ input[type=range]:disabled{opacity:.45}
 </div>
 <div class="card ctrl">
 <div class="row" style="margin-top:0"><label for="file" class="btn">이미지 선택</label><button id="auto" type="button">추천값 적용</button></div>
-<label class="chk" id="stitchRow" hidden><input type="checkbox" id="stitch" checked>여러 장을 세로로 이어붙이기</label>
+<label class="chk" id="stitchRow" hidden><input type="checkbox" id="stitch" checked>여러 장 이어붙이기</label>
+<label class="chk" id="colsRow" hidden>한 줄에 최대 <select id="cols" style="width:auto;padding:6px 10px"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select> 장, 넘치면 아래 줄로</label>
 <label for="txt">워터마크 문구</label>
 <input type="text" id="txt" value="" placeholder="워터마크로 넣을 문구를 입력하세요" maxlength="60">
 <input type="hidden" id="mode" value="tile">
@@ -102,19 +103,19 @@ var $=function(i){return document.getElementById(i)};
 var cv=$('cv'),ctx=cv.getContext('2d'),img=null,MAX=4096,items=[],cur=-1,busy=false,stitch=true,base=null,MAXH=16000;
 var ids=['txt','mode','angle','op','size','gap','color'];
 var FONT='-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
-function stamp(c,w,h){
- var d=new Date(),p=function(n){return n<10?'0'+n:''+n},t=d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate()),fs=Math.max(14,w*0.03),m=fs*0.7;
+function stamp(c,w,h,rf){
+ var d=new Date(),p=function(n){return n<10?'0'+n:''+n},t=d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate()),fs=Math.max(14,(rf||w)*0.03),m=fs*0.7;
  c.save();c.globalAlpha=1;c.font='700 '+fs+'px '+FONT;c.textAlign='left';c.textBaseline='alphabetic';
  c.lineJoin='round';c.lineWidth=fs*0.2;c.strokeStyle='#000';c.fillStyle='#fff';
  c.strokeText(t,m,h-m);c.fillText(t,m,h-m);c.restore();
 }
 function draw(c,im,max){
- var cx=c.getContext('2d'),w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,s=Math.min(1,(max||MAX)/Math.max(w,h));
+ var cx=c.getContext('2d'),w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,s=Math.min(1,(max||MAX)/Math.max(w,h)),rf=(im.ref||w)*s;
  w=Math.round(w*s);h=Math.round(h*s);c.width=w;c.height=h;
  cx.clearRect(0,0,w,h);cx.drawImage(im,0,0,w,h);
  var t=$('txt').value.trim();
  if(t){
-  var ang=+$('angle').value,op=+$('op').value/100,fs=w*(+$('size').value)/100;
+  var ang=+$('angle').value,op=+$('op').value/100,fs=rf*(+$('size').value)/100;
   cx.save();cx.globalAlpha=op;cx.fillStyle=$('color').value;
   cx.font='700 '+fs+'px '+FONT;
   cx.textBaseline='middle';cx.textAlign='left';
@@ -130,23 +131,36 @@ function draw(c,im,max){
   }
   cx.restore();
  }
- stamp(cx,w,h);
+ stamp(cx,w,h,rf);
 }
 function stitched(){return items.length>1&&stitch}
 function buildBase(){
  base=null;if(!stitched())return;
- var hs=function(w){return items.map(function(it){return Math.round(it.im.naturalHeight*w/it.im.naturalWidth)})},sum=function(a){return a.reduce(function(p,q){return p+q},0)};
- var W=Math.min(1080,Math.min.apply(null,items.map(function(it){return it.im.naturalWidth})));
- var H=sum(hs(W));if(H>MAXH)W=Math.max(1,Math.floor(W*MAXH/H));
- var h=hs(W);H=sum(h);
+ var n=items.length,cols=Math.min(n,+$('cols').value||3),rows=[];
+ for(var i=0;i<n;i+=cols)rows.push(items.slice(i,i+cols));
+ var asp=function(it){return it.im.naturalWidth/it.im.naturalHeight},sa=function(r){return r.reduce(function(p,it){return p+asp(it)},0)},sum=function(a){return a.reduce(function(p,q){return p+q},0)};
+ var W=1600;
+ rows.forEach(function(r){if(r.length===cols){var nh=Math.min.apply(null,r.map(function(it){return it.im.naturalHeight}));W=Math.min(W,sa(r)*nh)}});
+ var lay=function(w){var hs=[];rows.forEach(function(r,k){var h=w/sa(r);if(r.length<cols&&k>0)h=Math.min(h,hs[k-1]);hs.push(h)});return hs.map(Math.round)};
+ var hs=lay(W),H=sum(hs);
+ if(H>MAXH){W=W*MAXH/H;hs=lay(W);H=sum(hs)}
+ W=Math.floor(W);
  var c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
- var y=0;items.forEach(function(it,i){x.drawImage(it.im,0,y,W,h[i]);y+=h[i]});
- base=c;bgLum=analyze(c);
+ var y=0;
+ rows.forEach(function(r,k){
+  var px=0,h=hs[k],full=r.length===cols;
+  r.forEach(function(it,j){
+   var w=(full&&j===r.length-1)?W-px:Math.round(asp(it)*h);
+   x.drawImage(it.im,px,y,w,h);px+=w;
+  });
+  y+=h;
+ });
+ c.ref=W/cols;base=c;bgLum=analyze(c);
 }
 function rebuild(){buildBase();recommend();labels();drawThumbs();render()}
 function updateButtons(){
  var ok=!!img&&!!$('txt').value.trim();
- $('save').disabled=!ok;$('saveAll').disabled=!ok;$('saveAll').hidden=items.length<2||stitched();$('stitchRow').hidden=items.length<2;
+ $('save').disabled=!ok;$('saveAll').disabled=!ok;$('saveAll').hidden=items.length<2||stitched();$('stitchRow').hidden=items.length<2;$('colsRow').hidden=!stitched();
  $('save').textContent=stitched()?'이어붙여 저장':items.length>1?'이 이미지 저장':'저장하기';
 }
 function render(){
@@ -231,6 +245,7 @@ function drawThumbs(){
   d.appendChild(m);d.appendChild(x);t.appendChild(d);
  });
 }
+$('cols').onchange=function(){$('saveView').style.display='none';rebuild()};
 $('stitch').onchange=function(){stitch=this.checked;$('saveView').style.display='none';rebuild()};
 $('file').onchange=function(e){loadAll(e.target.files);e.target.value=''};
 var st=$('stage');
