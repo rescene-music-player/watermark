@@ -14,6 +14,7 @@ html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.5}
 .wrap{max-width:1000px;margin:0 auto;padding:16px}
 h1{font-size:1.25rem;margin:4px 0 4px}
+.clock{margin:0 0 10px;color:var(--muted);font-size:.95rem;font-variant-numeric:tabular-nums}
 p.sub{margin:0 0 14px;color:var(--muted);font-size:.9rem}
 .grid{display:grid;gap:14px}
 @media(min-width:820px){.grid{grid-template-columns:1fr 340px;align-items:start}.ctrl{position:sticky;top:12px}}
@@ -61,6 +62,7 @@ input[type=range]:disabled{opacity:.45}
 <body>
 <div class="wrap">
 <h1>이미지 워터마크 넣기</h1>
+<div class="clock" id="clock" aria-live="off"></div>
 <p class="sub">워터마크 텍스트를 넣을 수 있고, 좌측 하단에 오늘 날짜를 넣어 줘요.<br>여러 장도 한꺼번에 처리할 수 있어요. <br>이미지는 내 기기 안에서만 처리되고 어디에도 업로드되지 않아요.</p>
 <div class="grid">
 <div class="card">
@@ -104,7 +106,7 @@ var cv=$('cv'),ctx=cv.getContext('2d'),img=null,MAX=4096,items=[],cur=-1,busy=fa
 var ids=['txt','mode','angle','op','size','gap','color'];
 var FONT='-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
 function stamp(c,w,h,rf){
- var d=new Date(),p=function(n){return n<10?'0'+n:''+n},t=d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate()),fs=Math.max(14,(rf||w)*0.03),m=fs*0.7;
+ var d=new Date(),p=function(n){return n<10?'0'+n:''+n},t=d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate()),fs=Math.max(14,(rf||w)*0.03)+2,m=fs*0.7;
  c.save();c.globalAlpha=1;c.font='700 '+fs+'px '+FONT;c.textAlign='left';c.textBaseline='alphabetic';
  c.lineJoin='round';c.lineWidth=fs*0.2;c.strokeStyle='#000';c.fillStyle='#fff';
  c.strokeText(t,m,h-m);c.fillText(t,m,h-m);c.restore();
@@ -235,7 +237,7 @@ function removeItem(i){
  if(i===cur)select(Math.min(i,items.length-1));else rebuild();
 }
 function drawThumbs(){
- var t=$('thumbs');t.innerHTML='';t.hidden=items.length<2;
+ var t=$('thumbs');t.innerHTML='';t.hidden=items.length<1;
  items.forEach(function(it,i){
   var d=document.createElement('div');d.className='th'+(i===cur&&!stitched()?' on':'');
   var m=document.createElement('img');m.src=it.url;m.alt='';
@@ -298,6 +300,10 @@ function setLock(k,v,save){locks[k]=v?1:0;$(k).disabled=!!v;var b=document.query
 try{var o0=JSON.parse(localStorage.getItem('wm_locks')||'null');
  if(!o0){var old=JSON.parse(localStorage.getItem('wm_lock')||'null');if(old){o0={angle:old.a,op:old.o,size:old.s,gap:old.g};localStorage.removeItem('wm_lock')}}
  if(o0){LK.forEach(function(k){if(o0[k]!=null){$(k).value=o0[k];if(k==='size')autoSize=false;if(k==='color')autoColor=false;setLock(k,true,false)}});saveLocks()}}catch(e){}
+try{var st0=localStorage.getItem('wm_txt');if(st0)$('txt').value=st0}catch(e){}
+$('txt').addEventListener('input',function(){try{var v=this.value.trim();if(v)localStorage.setItem('wm_txt',v);else localStorage.removeItem('wm_txt')}catch(e){}});
+function tick(){var d=new Date(),p=function(n){return n<10?'0'+n:''+n},w=['일','월','화','수','목','금','토'][d.getDay()];$('clock').textContent=d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' ('+w+') '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())}
+tick();setInterval(tick,1000);
 labels();setColor($('color').value,false);drawRecent();updateButtons();
 })();
 </script>
