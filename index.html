@@ -14,7 +14,6 @@ html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.5}
 .wrap{max-width:1000px;margin:0 auto;padding:16px}
 h1{font-size:1.25rem;margin:4px 0 4px}
-.clock{margin:0 0 10px;color:var(--muted);font-size:.95rem;font-variant-numeric:tabular-nums}
 p.sub{margin:0 0 14px;color:var(--muted);font-size:.9rem}
 .grid{display:grid;gap:14px}
 @media(min-width:820px){.grid{grid-template-columns:1fr 340px;align-items:start}.ctrl{position:sticky;top:12px}}
@@ -62,7 +61,6 @@ input[type=range]:disabled{opacity:.45}
 <body>
 <div class="wrap">
 <h1>이미지 워터마크 넣기</h1>
-<div class="clock" id="clock" aria-live="off"></div>
 <p class="sub">워터마크 텍스트를 넣을 수 있고, 좌측 하단에 오늘 날짜를 넣어 줘요.<br>여러 장도 한꺼번에 처리할 수 있어요. <br>이미지는 내 기기 안에서만 처리되고 어디에도 업로드되지 않아요.</p>
 <div class="grid">
 <div class="card">
@@ -309,8 +307,6 @@ try{var o0=JSON.parse(localStorage.getItem('wm_locks')||'null');
  if(o0){LK.forEach(function(k){if(o0[k]!=null){$(k).value=o0[k];if(k==='size')autoSize=false;if(k==='color')autoColor=false;setLock(k,true,false)}});saveLocks()}}catch(e){}
 try{var st0=localStorage.getItem('wm_txt');if(st0)$('txt').value=st0}catch(e){}
 $('txt').addEventListener('input',function(){try{var v=this.value.trim();if(v)localStorage.setItem('wm_txt',v);else localStorage.removeItem('wm_txt')}catch(e){}});
-function tick(){var d=new Date(),p=function(n){return n<10?'0'+n:''+n},w=['일','월','화','수','목','금','토'][d.getDay()];$('clock').textContent=d.getFullYear()+'/'+p(d.getMonth()+1)+'/'+p(d.getDate())+' ('+w+') '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())}
-tick();setInterval(tick,1000);
 labels();setColor($('color').value,false);drawRecent();updateButtons();
 })();
 </script>
